@@ -51,7 +51,15 @@ b{font-size:18px}.head{display:flex;gap:10px;align-items:center}
 <div class="row"><button type="button" class="alt" id="ekspor">Tampilkan</button><button type="button" class="alt" id="impor">Pulihkan</button></div></details>
 </div></main>
 <script type="module">
-const CFG = null; // GANTI null dengan isi firebaseConfig {...}
+const CFG = {
+  apiKey: "AIzaSyDrlWRTQwOzj356GOORURhFt3kO0VKw_TY",
+  authDomain: "stok-coc.firebaseapp.com",
+  projectId: "stok-coc",
+  storageBucket: "stok-coc.firebasestorage.app",
+  messagingSenderId: "384315187609",
+  appId: "1:384315187609:web:3b9c8e44bd50f68bfc7308",
+  measurementId: "G-T2QH2RZV94"
+}; // GANTI null dengan isi firebaseConfig {...}
 const $=i=>document.getElementById(i),f=$('f'),F=f.elements;
 let data=[],edit=null,filter='Semua',simpan,hapus;
 const info=t=>{$('pesan').textContent=t;$('pesan').hidden=!t};
