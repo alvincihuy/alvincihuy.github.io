@@ -21,7 +21,7 @@ button.alt{background:var(--card2);color:#fff}button.on{background:var(--vio);co
 .head{display:flex;gap:10px;align-items:center}.head img,.num{width:84px;height:84px;object-fit:contain;flex:none}.num{display:grid;place-items:center;font-size:30px}
 .tag{display:inline-block;border-radius:20px;padding:1px 10px;font-weight:800;color:#111}
 .Ready{background:var(--green)}.Booking{background:#ffc93c}.Sold{background:#ff6b7d}
-.bars{display:flex;gap:8px;align-items:flex-end;height:150px}.bars div{flex:1;text-align:center;font-size:11px}.bars i{display:block;border-radius:8px 8px 0 0;background:linear-gradient(var(--pink),var(--vio))}
+.bars{display:flex;gap:8px;align-items:flex-end;height:150px}.pair{display:flex;gap:3px;align-items:flex-end;justify-content:center;height:110px}.pair i{width:45%}.pair .Ready,.pair .Sold{background-image:none}.bars>div{min-width:0;flex:1;text-align:center;font-size:11px}.bars i{display:block;border-radius:8px 8px 0 0;background:linear-gradient(var(--pink),var(--vio))}
 nav{position:fixed;left:0;right:0;bottom:0;display:flex;gap:6px;background:#0f0d17;padding:8px 8px calc(8px + env(safe-area-inset-bottom,0px))}
 nav button{background:none;color:var(--mute)}nav button.on{background:var(--vio);color:#fff}
 </style></head><body><main>
@@ -42,6 +42,7 @@ nav button{background:none;color:var(--mute)}nav button.on{background:var(--vio)
 <label class="full">Nomor proteksi<input name="proteksi" autocomplete="off"></label>
 <button>Simpan stok</button><button type="button" class="alt" id="batal">Batal</button></form></section>
 <section id="p3" hidden><h2>Laporan bulanan</h2><input type="month" id="bln" aria-label="Bulan"><div class="g" id="lap" style="margin-top:8px"></div>
+<h2>Pendapatan vs pengeluaran</h2><div class="box"><div class="mute"><span class="tag Ready">Pendapatan</span> <span class="tag Sold">Keluar buat stok</span></div><div class="bars" id="duo" style="margin-top:8px"></div></div>
 <h2>Cadangan data</h2><textarea id="cad" rows="3" aria-label="Cadangan"></textarea><div class="row"><button type="button" class="alt" id="ekspor">Tampilkan</button><button type="button" class="alt" id="impor">Pulihkan</button></div></section>
 <nav id="nav"></nav></div></main>
 <script type="module">
@@ -71,6 +72,8 @@ $('hero').replaceChildren(el('div','Modal di stok belum terjual'),el('span',rp(j
 $('mini').replaceChildren(...[['Ready',data.filter(x=>x.status==='Ready').length],['Booking',data.filter(x=>x.status==='Booking').length],['Pendapatan bulan ini',rp(n.masuk)],['Profit bulan ini',rp(n.untung)]].map(v=>kartu(...v)));
 const t=[-5,-4,-3,-2,-1,0].map(g=>{const k=bulan(kini,g);return[k,hitung(k).untung]}),max=Math.max(1,...t.map(x=>x[1]));
 $('grafik').replaceChildren(...t.map(([k,v])=>{const d=el('div'),i=el('i');i.style.height=Math.max(3,v/max*105)+'px';d.append(el('div',v?(v/1000).toLocaleString('id-ID')+'rb':'0'),i,el('div',new Date(k+'-01T00:00').toLocaleDateString('id-ID',{month:'short'})));return d}))}
+function duo(){const m=$('bln').value||lokal().slice(0,7),t=[-5,-4,-3,-2,-1,0].map(g=>{const k=bulan(m,g);return[k,hitung(k)]}),max=Math.max(1,...t.flatMap(([,h])=>[h.masuk,h.keluar]));
+$('duo').replaceChildren(...t.map(([k,h])=>{const d=el('div'),p=el('div','','pair');[[h.masuk,'Ready'],[h.keluar,'Sold']].forEach(([v,c])=>{const i=el('i','',c);i.style.height=(v?Math.max(3,v/max*110):0)+'px';i.title=rp(v);p.append(i)});d.append(p,el('div',new Date(k+'-01T00:00').toLocaleDateString('id-ID',{month:'short'})));return d}))}
 function cocok(x,q){if(!q)return true;const d=[x.beliAt,x.lunasAt].filter(Boolean);let m;
 if(m=q.match(/^(tgl|tanggal|bulan)\s*(\d+)$/))return d.some(s=>+s.slice(...(m[1]==='bulan'?[5,7]:[8,10]))==m[2]);
 if(m=q.match(/^(?:th\s*)?(\d{1,2})(?:\s+(max|donasian))?$/))return num(x)==m[1]&&(!m[2]||String(x.lv).toLowerCase().includes(m[2]));
@@ -90,7 +93,7 @@ const r1=el('div','','row'),r2=el('div','','row');
 r1.append(salin('tagar',x.tag),btn('Lihat kode','alt',e=>{rahasia.hidden=!rahasia.hidden;e.target.textContent=rahasia.hidden?'Lihat kode':'Tutup kode'}));
 r2.append(btn('Edit','on',()=>{f.reset();edit=x.id;for(const i in x)if(F[i])F[i].value=x[i];if(x.status!=='Sold')F.jual.value='';atur();$('judul').textContent='Edit stok';buka(2)}),btn('Hapus','alt',e=>{const b=e.target;if(b.textContent==='Hapus')b.textContent='Yakin hapus?';else hapus(x.id)}));
 c.append(top,el('div','Beli '+rp(x.beli)+(x.status==='Sold'?`, jual ${rp(x.jual)}, profit ${rp(x.jual-x.beli)}`:'')),el('div',`Dibeli ${tgl(x.beliAt)}. Lunas ${tgl(x.lunasAt)}`,'mute'),r1,rahasia,r2);return c}))}
-const render=()=>{laporan();daftar()};
+const render=()=>{laporan();duo();daftar()};
 function buka(i){[0,1,2,3].forEach(n=>{$('p'+n).hidden=n!==i;$('nav').children[n].className=n===i?'on':''});scrollTo(0,0)}
 function atur(){const s=F.status.value;$('wJual').hidden=s!=='Sold';F.jual.required=s==='Sold';$('wLunas').hidden=s==='Ready'}
 function reset(){edit=null;f.reset();F.beliAt.value=lokal();atur();$('judul').textContent='Tambah stok'}
@@ -99,7 +102,7 @@ F.status.onchange=()=>{atur();if(F.status.value==='Sold'&&!F.lunasAt.value)F.lun
 f.onsubmit=async e=>{e.preventDefault();const x=Object.fromEntries(new FormData(f)),s=x.status;
 x.beli=+x.beli;x.jual=s==='Sold'?+x.jual:0;if(s==='Ready')x.lunasAt='';if(s==='Sold'&&!x.lunasAt)x.lunasAt=lokal();
 x.id=edit||String(Date.now());try{await simpan(x);reset();info('');buka(1)}catch(err){info('Gagal simpan: '+err.message);scrollTo(0,0)}};
-$('batal').onclick=()=>{reset();buka(1)};$('cari').oninput=daftar;$('bln').onchange=laporan;
+$('batal').onclick=()=>{reset();buka(1)};$('cari').oninput=daftar;$('bln').onchange=()=>{laporan();duo()};
 $('ekspor').onclick=()=>{$('cad').value=JSON.stringify(data);$('cad').select()};
 $('impor').onclick=async()=>{try{for(const x of JSON.parse($('cad').value))await simpan({...x,id:String(x.id)});$('cad').value='Dipulihkan.'}catch(e){$('cad').value='Gagal: teks tidak valid atau akses ditolak.'}};
 $('bln').value=lokal().slice(0,7);reset();buka(0);
