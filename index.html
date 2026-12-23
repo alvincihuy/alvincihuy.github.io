@@ -1,0 +1,116 @@
+<!doctype html><html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Stok Akun CoC</title>
+<meta name="claude:search" content="Pencatat stok akun Clash of Clans. Isi data akun, ubah status Ready, Booking atau Sold, cari per TH atau tanggal, dan lihat profit bulanan.">
+<meta name="theme-color" content="#1f4d33"><link rel="manifest" href="manifest.json">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#e8eedc;--card:#fffdf5;--ink:#1c2b20;--mute:#59685c;--line:#c8d2ba;--top:#1f4d33;--gold:#f2b93b;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#111913;--card:#1c281f;--ink:#edf2e8;--mute:#a5b4a6;--line:#35473a;--top:#1b3f2b}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#111913;--card:#1c281f;--ink:#edf2e8;--mute:#a5b4a6;--line:#35473a;--top:#1b3f2b}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Nunito,system-ui,sans-serif}
+main{max-width:600px;margin:auto;padding:12px}
+header{background:var(--top);color:#fff;border-radius:18px;padding:16px;border-bottom:5px solid var(--gold)}
+h1,h2,summary,.th{font-family:'Baloo 2',system-ui,sans-serif}h1{margin:0;font-size:25px}h2{font-size:18px;margin:20px 0 8px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px;overflow-wrap:anywhere}
+.g{display:grid;grid-template-columns:1fr 1fr;gap:8px}.full{grid-column:1/-1}
+label{font-size:13px;color:var(--mute)}.mute{font-size:13px;color:var(--mute)}
+input,select,button,textarea{display:block;width:100%;min-height:43px;border:1px solid var(--line);border-radius:10px;padding:8px;font:inherit;background:var(--card);color:var(--ink)}
+button{background:var(--gold);border-color:var(--gold);color:#2b1d00;font-weight:700}
+button.alt{background:var(--card);border-color:var(--line);color:var(--ink)}button.on{background:var(--top);color:#fff}
+.row{display:flex;gap:6px;margin:8px 0}summary{font-size:18px;cursor:pointer;padding:4px}
+b{font-size:18px}.head{display:flex;gap:10px;align-items:center}
+.th{background:var(--top);color:var(--gold);border:2px solid var(--gold);border-radius:8px 8px 50% 50%;min-width:48px;height:54px;display:grid;place-items:center;font-size:21px;font-weight:800}
+</style></head><body><main>
+<header><h1>Stok Akun CoC</h1><div id="jam"></div><div id="siapa"></div></header>
+<button id="masuk" hidden style="margin-top:12px">Masuk dengan Google</button>
+<div id="pesan" role="status" class="box" style="margin-top:10px" hidden></div>
+<div id="app">
+<h2>Laporan</h2><input type="month" id="bln" aria-label="Bulan"><div class="g" id="lap" style="margin-top:8px"></div>
+<details class="box" id="panel"><summary id="judul">Tambah stok</summary>
+<form id="f" class="g">
+<label class="full">Nama akun<input name="nama" required></label>
+<label class="full">Tagar akun<input name="tag" required></label>
+<label>Town Hall<input name="lv" placeholder="18 max" required></label>
+<label>Status<select name="status"><option>Ready</option><option>Booking</option><option>Sold</option></select></label>
+<label>Harga beli (Rp)<input name="beli" type="number" min="0" required></label>
+<label>Tanggal beli<input name="beliAt" type="datetime-local" required></label>
+<label id="wJual">Harga jual (Rp)<input name="jual" type="number" min="0"></label>
+<label id="wLunas">Tanggal lunas (opsional)<input name="lunasAt" type="datetime-local"></label>
+<label class="full">Kode pemulihan 1<input name="kode" autocomplete="off"></label>
+<label class="full">Kode pemulihan 2<input name="kode2" autocomplete="off"></label>
+<label class="full">Kode pemulihan 3<input name="kode3" autocomplete="off"></label>
+<label>Nomor proteksi<input name="proteksi" autocomplete="off"></label>
+<button>Simpan stok</button><button type="button" class="alt" id="batal">Batal</button>
+</form></details>
+<h2>Daftar akun</h2>
+<input id="cari" type="search" placeholder="18, 18 max, 23 des, tgl 23, bulan 12" aria-label="Cari">
+<div class="row" id="tab"></div><div class="mute" id="jumlah"></div><div id="list"></div>
+<details class="box"><summary>Cadangan data</summary><textarea id="cad" rows="3" aria-label="Cadangan"></textarea>
+<div class="row"><button type="button" class="alt" id="ekspor">Tampilkan</button><button type="button" class="alt" id="impor">Pulihkan</button></div></details>
+</div></main>
+<script type="module">
+const CFG = null; // GANTI null dengan isi firebaseConfig {...}
+const $=i=>document.getElementById(i),f=$('f'),F=f.elements;
+let data=[],edit=null,filter='Semua',simpan,hapus;
+const info=t=>{$('pesan').textContent=t;$('pesan').hidden=!t};
+const pad=n=>String(n).padStart(2,'0');
+const now=()=>{const d=new Date();return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`};
+const rp=n=>(n<0?'-':'')+'Rp'+Math.abs(n).toLocaleString('id-ID');
+const tgl=(s,m='long')=>s?new Date(s).toLocaleDateString('id-ID',{day:'numeric',month:m,year:'numeric'}):'-';
+const el=(t,x='',c='')=>{const e=document.createElement(t);e.textContent=x;e.className=c;return e};
+const tick=()=>$('jam').textContent=new Date().toLocaleString('id-ID',{dateStyle:'full',timeStyle:'medium'});tick();setInterval(tick,1000);
+function hitung(m){const s=data.filter(x=>x.status==='Sold'&&x.lunasAt.startsWith(m)),masuk=s.reduce((a,x)=>a+x.jual,0);
+return{keluar:data.filter(x=>x.beliAt.startsWith(m)).reduce((a,x)=>a+x.beli,0),masuk,untung:masuk-s.reduce((a,x)=>a+x.beli,0),n:s.length}}
+function laporan(){const m=$('bln').value||now().slice(0,7),[y,b]=m.split('-').map(Number),d=new Date(y,b-2,1),a=hitung(m),p=hitung(`${d.getFullYear()}-${pad(d.getMonth()+1)}`);
+const pc=p.untung>0?((a.untung-p.untung)/p.untung*100).toFixed(1)+'%':'-';
+$('lap').replaceChildren(...[['Keluar buat stok',rp(a.keluar)],['Pendapatan',rp(a.masuk)],['Profit bersih',rp(a.untung)],['Dibanding bulan lalu',pc]].map(([k,v])=>{const c=el('div',k,'box mute');c.style.margin=0;c.append(el('br'),el('b',v));return c}))}
+function cocok(x,q){if(!q)return true;const d=[x.beliAt,x.lunasAt].filter(Boolean);let m;
+if(m=q.match(/^(tgl|tanggal|bulan)\s*(\d+)$/))return d.some(s=>+s.slice(...(m[1]==='bulan'?[5,7]:[8,10]))==m[2]);
+if(m=q.match(/^(?:th\s*)?(\d{1,2})(?:\s+(max|donasian))?$/))return parseInt(String(x.lv).replace(/^th\s*/i,''))==m[1]&&(!m[2]||String(x.lv).toLowerCase().includes(m[2]));
+const h=' '+[x.nama,x.tag,x.lv,x.status,...d.flatMap(s=>[tgl(s),tgl(s,'short'),s.slice(8,10)+'/'+s.slice(5,7)])].join(' ').toLowerCase();
+return h.includes(/^\d/.test(q)?' '+q:q)}
+function daftar(){const q=$('cari').value.toLowerCase().trim();
+const h=data.filter(x=>(filter==='Semua'||x.status===filter)&&cocok(x,q)).sort((a,b)=>b.beliAt.localeCompare(a.beliAt));
+$('jumlah').textContent=h.length+' akun';
+$('list').replaceChildren(...h.map(x=>{const c=el('div','','box'),top=el('div','','head'),n=el('div');
+n.append(el('b',x.nama),el('div',`${x.status}, TH ${x.lv}`,'mute'));top.append(el('div',parseInt(String(x.lv).replace(/^th\s*/i,''))||'?','th'),n);
+c.append(top,el('div','Tagar: '+x.tag),el('div','Beli '+rp(x.beli)+(x.status==='Sold'?`, jual ${rp(x.jual)}, profit ${rp(x.jual-x.beli)}`:'')),
+el('div',`Dibeli ${tgl(x.beliAt)}. Lunas ${tgl(x.lunasAt)}`,'mute'),...[x.kode,x.kode2,x.kode3].map((k,i)=>el('div',`Pemulihan ${i+1}: ${k||'-'}`,'mute')),el('div',`Proteksi: ${x.proteksi||'-'}`,'mute'));
+const r=el('div','','row'),u=el('button','Edit','alt'),k=el('button','Hapus','alt');
+u.onclick=()=>{f.reset();edit=x.id;for(const i in x)if(F[i])F[i].value=x[i];if(x.status!=='Sold')F.jual.value='';atur();$('judul').textContent='Edit stok';$('panel').open=true;$('panel').scrollIntoView()};
+k.onclick=()=>{if(k.textContent==='Hapus')k.textContent='Yakin hapus?';else hapus(x.id)};
+r.append(u,k);c.append(r);return c}));
+$('tab').replaceChildren(...['Semua','Ready','Booking','Sold'].map(s=>{const b=el('button',s+(s==='Semua'?'':' '+data.filter(x=>x.status===s).length),s===filter?'on':'alt');b.onclick=()=>{filter=s;daftar()};return b}))}
+const render=()=>{laporan();daftar()};
+function atur(){const s=F.status.value;$('wJual').hidden=s!=='Sold';F.jual.required=s==='Sold';$('wLunas').hidden=s==='Ready'}
+function reset(){edit=null;f.reset();F.beliAt.value=now();atur();$('judul').textContent='Tambah stok';$('panel').open=false}
+F.status.onchange=()=>{atur();if(F.status.value==='Sold'&&!F.lunasAt.value)F.lunasAt.value=now()};
+f.onsubmit=async e=>{e.preventDefault();const x=Object.fromEntries(new FormData(f)),s=x.status;
+x.beli=+x.beli;x.jual=s==='Sold'?+x.jual:0;if(s==='Ready')x.lunasAt='';if(s==='Sold'&&!x.lunasAt)x.lunasAt=now();
+x.id=edit||String(Date.now());try{await simpan(x);reset();info('Stok tersimpan.')}catch(err){info('Gagal simpan: '+err.message)}};
+$('batal').onclick=reset;$('cari').oninput=daftar;$('bln').onchange=laporan;
+$('ekspor').onclick=()=>{$('cad').value=JSON.stringify(data);$('cad').select()};
+$('impor').onclick=async()=>{try{for(const x of JSON.parse($('cad').value))if(x.game!=='Hay Day')await simpan({...x,id:String(x.id)});info('Cadangan dipulihkan.')}catch(e){info('Gagal pulihkan: teks tidak valid atau akses ditolak.')}};
+$('bln').value=now().slice(0,7);reset();
+if(!CFG){
+try{data=(JSON.parse(localStorage.getItem('stok-akun'))||[]).filter(x=>x.game!=='Hay Day').map(x=>({...x,id:String(x.id)}))}catch(e){}
+const tulis=()=>{render();localStorage.setItem('stok-akun',JSON.stringify(data))};
+simpan=async x=>{data=[x,...data.filter(y=>y.id!==x.id)];tulis()};
+hapus=id=>{data=data.filter(y=>y.id!==id);tulis()};
+$('siapa').textContent='Mode coba: data cuma di HP ini';render();
+}else{
+$('app').hidden=true;
+const u='https://www.gstatic.com/firebasejs/10.12.2/firebase-';
+const [{initializeApp},A,S]=await Promise.all(['app','auth','firestore'].map(n=>import(u+n+'.js')));
+const app=initializeApp(CFG),auth=A.getAuth(app),db=S.getFirestore(app);let stop;
+simpan=x=>S.setDoc(S.doc(db,'stok',x.id),x);
+hapus=id=>S.deleteDoc(S.doc(db,'stok',id)).catch(()=>info('Hanya bos yang bisa hapus.'));
+$('masuk').onclick=()=>auth.currentUser?A.signOut(auth):A.signInWithPopup(auth,new A.GoogleAuthProvider()).catch(e=>info('Gagal masuk: '+e.code));
+A.onAuthStateChanged(auth,user=>{stop?.();data=[];render();$('app').hidden=true;$('masuk').hidden=false;
+$('masuk').textContent=user?'Keluar':'Masuk dengan Google';$('siapa').textContent=user?.email||'';
+if(user)stop=S.onSnapshot(S.collection(db,'stok'),s=>{data=s.docs.map(d=>d.data());$('app').hidden=false;info('');render()},()=>info('Email ini belum diizinkan.'))});
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
+}
+</script></body></html>
