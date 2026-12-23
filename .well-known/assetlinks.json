@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "io.github.alvincihuy.twa",
+        "sha256_cert_fingerprints": ["F0:EF:25:BB:2A:5B:FF:E8:7E:A3:17:B0:18:57:C3:37:7F:78:CC:C2:2F:45:BB:D5:E5:E7:70:D6:4C:B5:EC:9B"]
+      }
+    }]
